@@ -1,0 +1,28 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.21"
+      - run: go mod tidy
+      - run: go vet ./...
+      - run: go test -v -race ./...
+      - run: go build -o retrylens .
+      - name: Smoke test
+        run: |
+          cat <<'EOF' > /tmp/test-topo.yaml
+          services:
+            - name: a
+              retries: 2
+              circuitBreaker: true
+              calls: []
+          EOF
+          ./retrylens /tmp/test-topo.yaml
